@@ -6,6 +6,7 @@ import { Input } from '../../components/ui/Input';
 import { ArrowLeft, UserPlus, Users, IndianRupee, Calendar, Trash2, Wallet } from 'lucide-react';
 import PaymentModal from '../../components/organizer/PaymentModal';
 import ChitStatusWidget from '../../components/organizer/ChitStatusWidget';
+import MonthlyStatusSection from '../../components/organizer/MonthlyStatusSection';
 
 interface Member {
     membership: {
@@ -267,8 +268,18 @@ const ChitDetails = () => {
                 </CardContent>
             </Card>
 
+            {/* TABS */}
+            <div className="flex border-b border-gray-200">
+                <button
+                    className={`px-4 py-2 text-sm font-medium ${true ? 'text-blue-600 border-b-2 border-blue-600' : 'text-gray-500 hover:text-gray-700'}`}
+                >
+                    Members
+                </button>
+                {/* Future tabs like "Schedule" or "Transactions" could go here */}
+            </div>
+
             {/* Members Section */}
-            <div className="flex items-center justify-between mt-8">
+            <div className="flex items-center justify-between mt-4">
                 <h3 className="text-lg font-bold text-slate-800">Members List</h3>
                 <Button onClick={() => setShowAddForm(!showAddForm)} className="bg-blue-600 hover:bg-blue-700">
                     <UserPlus size={16} className="mr-2" />
@@ -276,8 +287,13 @@ const ChitDetails = () => {
                 </Button>
             </div>
 
+            {/* Monthly Status Section */}
+            <MonthlyStatusSection organizerId={userId} chitId={chitId!} />
+
+            {/* Add/Edit Member Forms */}
             {showAddForm && (
                 <Card className="bg-slate-50 border-blue-200 animate-in fade-in slide-in-from-top-2">
+                    {/* ... form content ... */}
                     <CardHeader className="pb-2">
                         <div className="flex justify-between items-center">
                             <CardTitle className="text-base">Add Member</CardTitle>

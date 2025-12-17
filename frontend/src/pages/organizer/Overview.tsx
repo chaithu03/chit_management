@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
-import { IndianRupee, Users } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import ChitStatusWidget from '../../components/organizer/ChitStatusWidget';
-import { Button } from '../../components/ui/Button';
 
 // Reuse ChitStatusWidget but in a grid
 const Overview = () => {
@@ -39,7 +37,9 @@ const Overview = () => {
                     {chits.map(chit => (
                         <div key={chit.id} className="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
                             <h2 className="text-lg font-semibold mb-3 text-gray-700 flex justify-between">
-                                {chit.title}
+                                <Link to={`/organizer/chits/${chit.id}`} className="hover:text-blue-600 hover:underline">
+                                    {chit.title}
+                                </Link>
                                 <span className="text-sm font-normal text-gray-400">ID: {chit.id}</span>
                             </h2>
                             <ChitStatusWidget organizerId={organizerId} chitId={chit.id} />

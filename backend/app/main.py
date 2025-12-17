@@ -1031,6 +1031,93 @@ def get_organizer_chit_status(organizer_id: int, chit_id: int):
              "unpaid_count": len(unpaid_members)
         }
 
+@app.get("/organizer/{organizer_id}/chits/{chit_id}/monthly-summary", tags=["organizer"])
+def get_organizer_chit_monthly_summary(organizer_id: int, chit_id: int):
+    with Session(engine) as session:
+        assert_organizer_exists(organizer_id, session)
+        chit = session.get(Chit, chit_id)
+        if not chit:
+             raise HTTPException(status_code=404, detail="Chit not found")
+        
+        # Determine Current Month
+        today = date.today()
+        # Ensure we handle dates properly (same logic as before)
+        delta = relativedelta(today, chit.start_date)
+        current_month_index = (delta.years * 12) + delta.months + 1
+        
+        # We want to show history up to current month (or total months if completed)
+        limit_month = min(current_month_index, chit.total_months)
+        if limit_month < 1: limit_month = 1  # Show at least month 1 if future start
+        
+        memberships = session.exec(select(ChitMembership).where(ChitMembership.chit_id == chit_id)).all()
+        total_members = len(memberships)
+        monthly_expected = total_members * chit.monthly_contribution
+        
+        summary_list = []
+        
+        # Pre-fetch all payments for this chit to minimize queries inside loop
+        membership_ids = [m.id for m in memberships]
+        all_payments = []
+        if membership_ids:
+             all_payments = session.exec(
+                  select(Payment).where(Payment.chit_membership_id.in_(membership_ids))
+             ).all()
+        
+        # Index payments by (month_index, membership_id) for fast lookup
+        payments_map = {(p.month_index, p.chit_membership_id): p for p in all_payments}
+        
+        # Iterate from month 1 to limit_month (inclusive)
+        # Note: Or should we show ALL months (future too)? User said "month 1 to until data".
+        # Let's show up to current month for "real-time status" focus, maybe +1 for upcoming?
+        # User request: "list of all months from month 1 to until data" -> implied "until now" or "until useful data"
+        # Let's stick to 1..current_month_index
+        
+        for m_idx in range(1, limit_month + 1):
+             month_date = add_months(chit.start_date, m_idx - 1)
+             
+             # Calculate Collected for this month
+             collected_amount = 0
+             unpaid_members = []
+             paid_members = []
+             
+             for m in memberships:
+                  if (m_idx, m.id) in payments_map:
+                       payment = payments_map[(m_idx, m.id)]
+                       collected_amount += payment.paid_amount
+                       user = session.get(User, m.user_id) 
+                       paid_members.append({
+                            "membership_id": m.id,
+                            "name": user.name if user else "Unknown",
+                            "phone": user.phone_number if user else "",
+                            "paid_on": payment.paid_on,
+                            "amount": payment.paid_amount
+                       })
+                  else:
+                       # This member has not paid for this month
+                       user = session.get(User, m.user_id) 
+                       unpaid_members.append({
+                            "membership_id": m.id,
+                            "name": user.name if user else "Unknown",
+                            "phone": user.phone_number if user else ""
+                       })
+             
+             summary_list.append({
+                  "month_index": m_idx,
+                  "month_name": month_date.strftime("%B %Y"),
+                  "expected_amount": monthly_expected,
+                  "collected_amount": collected_amount,
+                  "pending_amount": monthly_expected - collected_amount,
+                  "status": "Completed" if collected_amount >= monthly_expected else "Pending",
+                  "unpaid_members": unpaid_members,
+                  "paid_members": paid_members
+             })
+             
+        # Reverse order needed? "month 1 to until data" usually implies Ascending. 
+        # But for "last month emi" visibility, maybe Descending is better? 
+        # API will return Ascending (1..N). Frontend can sort.
+        
+        return {"summary": summary_list}
+
 @app.get("/member/{user_id}/chits/{chit_id}/current-month-status", tags=["member"])
 def get_member_chit_status(user_id: int, chit_id: int):
     with Session(engine) as session:
