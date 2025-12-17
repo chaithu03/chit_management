@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useAuth } from '../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -7,7 +8,8 @@ import { Plus, Calendar, IndianRupee, Users, Trash2 } from 'lucide-react';
 const ChitList = () => {
     const [chits, setChits] = useState<any[]>([]);
     const navigate = useNavigate();
-    const userId = localStorage.getItem('chit_user_id') || '1'; // DEV FORCE
+    const { user } = useAuth();
+    const userId = user?.id;
 
     const handleDelete = async (e: React.MouseEvent, chitId: number) => {
         e.stopPropagation(); // Prevent card click
@@ -30,6 +32,7 @@ const ChitList = () => {
 
 
     useEffect(() => {
+        if (!userId) return;
         fetch(`http://127.0.0.1:8000/organizer/${userId}/chits`)
             .then(res => res.json())
             .then(data => setChits(data.chits || []))

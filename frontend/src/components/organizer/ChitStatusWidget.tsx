@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/Card';
-import { IndianRupee, Users, AlertCircle } from 'lucide-react';
+import { IndianRupee, AlertCircle } from 'lucide-react';
 import { Button } from '../ui/Button';
 
 // Types
@@ -21,7 +21,7 @@ interface ChitStatusData {
 }
 
 interface ChitStatusWidgetProps {
-    organizerId: string;
+    organizerId: string | number;
     chitId: string;
 }
 

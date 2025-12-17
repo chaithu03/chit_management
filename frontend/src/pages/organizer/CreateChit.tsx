@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useAuth } from '../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -7,7 +8,8 @@ import { ArrowLeft, Save } from 'lucide-react';
 
 const CreateChit = () => {
     const navigate = useNavigate();
-    const userId = localStorage.getItem('chit_user_id') || '1';
+    const { user } = useAuth();
+    const userId = user?.id;
 
     const [templates, setTemplates] = useState<any[]>([]);
     const [formData, setFormData] = useState({
@@ -19,6 +21,7 @@ const CreateChit = () => {
     const [error, setError] = useState('');
 
     useEffect(() => {
+        if (!userId) return;
         // Fetch templates
         fetch(`http://127.0.0.1:8000/organizer/${userId}/templates`)
             .then(res => res.json())

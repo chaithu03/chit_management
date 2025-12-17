@@ -1,25 +1,29 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { Wallet, LogOut, LayoutList, User as UserIcon } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { Button } from '../../components/ui/Button';
+import { useAuth } from '../../context/AuthContext';
 
 const MemberLayout = () => {
     const location = useLocation();
     const navigate = useNavigate();
-    const [userId, setUserId] = useState('');
+    const { user, isLoading } = useAuth();
 
     useEffect(() => {
-        const id = localStorage.getItem('chit_user_id');
-        const role = localStorage.getItem('chit_role');
-        if (!id || role !== 'member') {
-            navigate('/');
+        if (!isLoading) {
+            if (!user || user.role !== 'member') {
+                navigate('/');
+            }
         }
-        setUserId(id || '');
-    }, [navigate]);
+    }, [user, isLoading, navigate]);
+
+    if (isLoading) return <div>Loading...</div>;
+
+    const { logout } = useAuth();
 
     const handleLogout = () => {
-        localStorage.clear();
+        logout();
         navigate('/');
     };
 
@@ -74,7 +78,7 @@ const MemberLayout = () => {
                         {location.pathname === '/member' ? "My Active Chits" : "Dashboard"}
                     </h2>
                     <div className="flex items-center gap-4">
-                        <span className="text-sm text-slate-500">Member ID: <strong>{userId}</strong></span>
+                        <span className="text-sm text-slate-500">Member: <strong>{user?.name}</strong></span>
                     </div>
                 </header>
                 <div className="flex-1 overflow-auto p-8">

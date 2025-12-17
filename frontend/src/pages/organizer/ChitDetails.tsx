@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useAuth } from '../../context/AuthContext';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -32,8 +33,8 @@ interface Member {
 const ChitDetails = () => {
     const { chitId } = useParams();
     const navigate = useNavigate();
-    // DEV: Force ID 1 (Organizer) to avoid 403 if logged in as member
-    const userId = '1'; // localStorage.getItem('chit_user_id') || '1';
+    const { user } = useAuth();
+    const userId = user?.id;
 
     const [chit, setChit] = useState<any>(null);
     const [members, setMembers] = useState<Member[]>([]);
@@ -50,9 +51,9 @@ const ChitDetails = () => {
     });
 
     useEffect(() => {
-        if (!chitId) return;
+        if (!chitId || !userId) return;
         fetchChitDetails();
-    }, [chitId]);
+    }, [chitId, userId]);
 
     const fetchChitDetails = async () => {
         setLoading(true);
@@ -216,6 +217,7 @@ const ChitDetails = () => {
     };
 
     if (loading) return <div>Loading...</div>;
+    if (!user) return null;
     if (!chit) return <div>Chit not found</div>;
 
     return (
@@ -227,7 +229,7 @@ const ChitDetails = () => {
             </Button>
 
             {/* Dashboard Widget */}
-            {chitId && <ChitStatusWidget organizerId={userId} chitId={chitId} />}
+            {chitId && <ChitStatusWidget organizerId={user.id} chitId={chitId} />}
 
             {/* Chit Header Info */}
             <Card className="bg-white border-lzinc-200">
@@ -288,7 +290,7 @@ const ChitDetails = () => {
             </div>
 
             {/* Monthly Status Section */}
-            <MonthlyStatusSection organizerId={userId} chitId={chitId!} />
+            <MonthlyStatusSection organizerId={user.id} chitId={chitId!} />
 
             {/* Add/Edit Member Forms */}
             {showAddForm && (
@@ -468,7 +470,7 @@ const ChitDetails = () => {
                 member={selectedMemberForPayment}
                 chitTotalMonths={chit.total_months}
                 chitMonthlyContribution={chit.monthly_contribution}
-                organizerId={userId}
+                organizerId={user.id}
                 onUpdate={() => {
                     fetchChitDetails();
                 }}

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useAuth } from '../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '../../components/ui/Card';
 import { ChevronRight, Calendar, IndianRupee } from 'lucide-react';
@@ -18,7 +19,8 @@ interface ChitData {
 const MyChits = () => {
     const navigate = useNavigate();
     const [chits, setChits] = useState<ChitData[]>([]);
-    const userId = localStorage.getItem('chit_user_id');
+    const { user } = useAuth();
+    const userId = user?.id;
 
     useEffect(() => {
         // Fetch from backend

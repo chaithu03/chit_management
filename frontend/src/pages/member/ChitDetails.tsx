@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useAuth } from '../../context/AuthContext';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -16,7 +17,8 @@ interface Payment {
 const MemberChitDetails = () => {
     const { chitId } = useParams();
     const navigate = useNavigate();
-    const userId = localStorage.getItem('chit_user_id');
+    const { user } = useAuth();
+    const userId = user?.id;
 
     const [data, setData] = useState<any>(null);
     const [loading, setLoading] = useState(true);
@@ -35,6 +37,7 @@ const MemberChitDetails = () => {
     }, [userId, chitId]);
 
     if (loading) return <div className="p-8">Loading details...</div>;
+    if (!user) return null;
     if (!data) return <div className="p-8 text-red-500">Failed to load chit details.</div>;
 
     const { chit, financials, payments } = data;

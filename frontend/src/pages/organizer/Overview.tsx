@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react';
+import { useAuth } from '../../context/AuthContext';
 import { Link } from 'react-router-dom';
 import ChitStatusWidget from '../../components/organizer/ChitStatusWidget';
 
 // Reuse ChitStatusWidget but in a grid
 const Overview = () => {
-    const organizerId = '1';
+    const { user } = useAuth();
+    const organizerId = user?.id;
     const [chits, setChits] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
+        if (!organizerId) return;
         fetch(`http://127.0.0.1:8000/organizer/${organizerId}/chits`)
             .then(res => res.json())
             .then(data => {
@@ -19,9 +22,10 @@ const Overview = () => {
                 console.error("Failed to load chits", err);
                 setLoading(false);
             });
-    }, []);
+    }, [organizerId]);
 
     if (loading) return <div className="p-8">Loading Dashboard...</div>;
+    if (!user) return null;
 
     return (
         <div className="space-y-6">
@@ -42,7 +46,7 @@ const Overview = () => {
                                 </Link>
                                 <span className="text-sm font-normal text-gray-400">ID: {chit.id}</span>
                             </h2>
-                            <ChitStatusWidget organizerId={organizerId} chitId={chit.id} />
+                            <ChitStatusWidget organizerId={organizerId!} chitId={chit.id} />
                         </div>
                     ))}
                 </div>

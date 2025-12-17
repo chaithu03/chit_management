@@ -17,7 +17,7 @@ interface MemberStatusData {
 }
 
 interface MemberStatusWidgetProps {
-    userId: string;
+    userId: string | number;
     chitId: string;
 }
 

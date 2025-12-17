@@ -24,7 +24,7 @@ interface MonthlySummary {
 }
 
 interface MonthlyStatusSectionProps {
-    organizerId: string;
+    organizerId: string | number;
     chitId: string;
 }
 

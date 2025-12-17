@@ -1,25 +1,29 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { LayoutDashboard, Wallet, LogOut, Users, FileText } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { Button } from '../../components/ui/Button';
+import { useAuth } from '../../context/AuthContext';
 
 const OrganizerLayout = () => {
     const location = useLocation();
     const navigate = useNavigate();
-    const [userId, setUserId] = useState('');
+    const { user, isLoading } = useAuth();
 
     useEffect(() => {
-        const id = localStorage.getItem('chit_user_id');
-        const role = localStorage.getItem('chit_role');
-        if (!id || role !== 'organizer') {
-            navigate('/');
+        if (!isLoading) {
+            if (!user || user.role !== 'organizer') {
+                navigate('/');
+            }
         }
-        setUserId(id || '');
-    }, [navigate]);
+    }, [user, isLoading, navigate]);
+
+    if (isLoading) return <div>Loading...</div>; // Or a better spinner
+
+    const { logout } = useAuth();
 
     const handleLogout = () => {
-        localStorage.clear();
+        logout();
         navigate('/');
     };
 
@@ -75,7 +79,7 @@ const OrganizerLayout = () => {
                         {navItems.find(i => location.pathname === i.path)?.label || "Dashboard"}
                     </h2>
                     <div className="flex items-center gap-4">
-                        <span className="text-sm text-slate-500">Organizer ID: <strong>{userId}</strong></span>
+                        <span className="text-sm text-slate-500">Organizer: <strong>{user?.name}</strong></span>
                     </div>
                 </header>
                 <div className="flex-1 overflow-auto p-8">

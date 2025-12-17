@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../components/ui/Dialog';
 import { Button } from '../../components/ui/Button';
-import { Check, X } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { cn } from '../../lib/utils';
-import { Input } from '../../components/ui/Input';
 
 interface PaymentModalProps {
     isOpen: boolean;
@@ -11,7 +10,7 @@ interface PaymentModalProps {
     member: any;
     chitTotalMonths: number;
     chitMonthlyContribution: number;
-    organizerId: string;
+    organizerId: string | number;
     onUpdate: () => void;
 }
 
