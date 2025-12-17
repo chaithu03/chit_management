@@ -1,52 +1,52 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { Card, CardHeader, CardTitle, CardContent } from '../components/ui/Card';
 import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
 import { ShieldCheck } from 'lucide-react';
+import api from '../lib/api';
+import { useAuth } from '../context/AuthContext';
 
 const Login = () => {
-    const [userId, setUserId] = useState('');
+    const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
+    const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
+    const { login } = useAuth();
 
     const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault();
         setError('');
-        if (!userId || !password) {
-            setError('Please enter User ID and Password');
+        if (!email || !password) {
+            setError('Please enter Email and Password');
             return;
         }
+        setLoading(true);
 
         try {
-            const res = await fetch('http://127.0.0.1:8000/login', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ user_id: parseInt(userId), password }),
+            const res = await api.post('/login', {
+                email,
+                password
             });
 
-            if (!res.ok) {
-                const data = await res.json();
-                setError(data.detail || 'Login failed');
-                return;
-            }
-
-            const data = await res.json();
-            const user = data.user;
-
-            localStorage.setItem('chit_user_id', user.id.toString());
-            localStorage.setItem('chit_role', user.role);
-            localStorage.setItem('chit_user_name', user.name);
+            const { access_token, user } = res.data;
+            login(access_token, user);
 
             if (user.role === 'organizer') {
                 navigate('/organizer');
             } else {
                 navigate('/member');
             }
-        } catch (err) {
+        } catch (err: any) {
             console.error(err);
-            setError('Network error or server down');
+            if (err.response && err.response.data && err.response.data.detail) {
+                setError(err.response.data.detail);
+            } else {
+                setError('Login failed. Please check your network.');
+            }
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -61,18 +61,18 @@ const Login = () => {
                         ChitFund Portal
                     </CardTitle>
                     <p className="text-slate-500 text-sm">
-                        Enter your ID to access the dashboard
+                        Secure Access
                     </p>
                 </CardHeader>
                 <CardContent>
                     <form onSubmit={handleLogin} className="space-y-4">
                         <div className="space-y-2">
-                            <label className="text-sm font-medium text-slate-700">User ID</label>
+                            <label className="text-sm font-medium text-slate-700">Email</label>
                             <Input
-                                type="number"
-                                placeholder="e.g., 1"
-                                value={userId}
-                                onChange={(e) => setUserId(e.target.value)}
+                                type="email"
+                                placeholder="name@example.com"
+                                value={email}
+                                onChange={(e) => setEmail(e.target.value)}
                             />
                         </div>
 
@@ -80,7 +80,7 @@ const Login = () => {
                             <label className="text-sm font-medium text-slate-700">Password</label>
                             <Input
                                 type="password"
-                                placeholder="default: password"
+                                placeholder="******"
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
                             />
@@ -88,18 +88,18 @@ const Login = () => {
 
                         {error && <p className="text-red-500 text-sm">{error}</p>}
 
-                        <Button className="w-full bg-blue-600 hover:bg-blue-700 font-semibold" size="lg">
-                            Login
+                        <Button
+                            className="w-full bg-blue-600 hover:bg-blue-700 font-semibold"
+                            size="lg"
+                            disabled={loading}
+                        >
+                            {loading ? 'Logging in...' : 'Login'}
                         </Button>
 
-                        <div className="relative my-4">
-                            <div className="absolute inset-0 flex items-center">
-                                <span className="w-full border-t border-slate-200" />
-                            </div>
-                            <div className="relative flex justify-center text-xs uppercase">
-                                {/* Role toggle removed, derived from backend if needed or kept for manual override test */}
-                                {/* Keeping clean for now */}
-                            </div>
+                        <div className="flex justify-between text-sm mt-4">
+                            <Link to="/signup" className="text-blue-600 hover:underline">Create Account</Link>
+                            <span className="text-slate-400">|</span>
+                            <span className="text-slate-500 cursor-not-allowed" title="Coming soon">Forgot Password?</span>
                         </div>
                     </form>
                 </CardContent>

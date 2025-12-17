@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
-import { Wallet, LogOut, LayoutList } from 'lucide-react';
+import { Wallet, LogOut, LayoutList, User as UserIcon } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { Button } from '../../components/ui/Button';
 
@@ -45,6 +45,18 @@ const MemberLayout = () => {
                     >
                         <LayoutList size={20} />
                         My Chits
+                    </Link>
+                    <Link
+                        to="/member/profile"
+                        className={cn(
+                            "flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors",
+                            location.pathname === '/member/profile'
+                                ? "bg-teal-50 text-teal-700"
+                                : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                        )}
+                    >
+                        <UserIcon size={20} />
+                        Profile
                     </Link>
                 </nav>
                 <div className="absolute bottom-4 left-4 right-4">

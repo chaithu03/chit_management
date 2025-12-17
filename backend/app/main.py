@@ -16,8 +16,9 @@ logger = logging.getLogger(__name__)
 
 from .models import (
     SQLModel, User, PayoutTemplate, PayoutTemplateItem, Chit,
-    PayoutSchedule, ChitMembership, Payment, Payout, Notification
+    PayoutSchedule, ChitMembership, Payment, Payout, Notification, PasswordResetToken, UserProfile
 )
+from . import auth
 
 # DB setup
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./dev.db")
@@ -60,20 +61,80 @@ def add_months(orig: date, months: int) -> date:
 # -----------------------
 # Request payloads
 # -----------------------
+# -----------------------
+# Auth Endpoints
+# -----------------------
+class SignupPayload(BaseModel):
+    name: str
+    email: str
+    password: str
+    phone_number: str
+
+@app.post("/signup", tags=["auth"])
+def signup(payload: SignupPayload):
+    with Session(engine) as session:
+        # Check uniqueness
+        if session.exec(select(User).where(User.email == payload.email)).first():
+            raise HTTPException(status_code=400, detail="Email already registered")
+        if session.exec(select(User).where(User.phone_number == payload.phone_number)).first():
+            raise HTTPException(status_code=400, detail="Phone number already registered")
+        
+        hashed = auth.get_password_hash(payload.password)
+        user = User(
+            name=payload.name,
+            email=payload.email,
+            phone_number=payload.phone_number,
+            password_hash=hashed,
+            role="member",
+            is_active=True
+        )
+        session.add(user)
+        session.commit()
+        session.refresh(user)
+        return {"message": "User created successfully", "user_id": user.id}
+
 class LoginRequest(BaseModel):
-    user_id: int
+    email: str
     password: str
 
-@app.post("/login")
+@app.post("/login", tags=["auth"])
 def login(creds: LoginRequest):
     with Session(engine) as session:
-        user = session.get(User, creds.user_id)
+        user = session.exec(select(User).where(User.email == creds.email)).first()
+        if not user or not auth.verify_password(creds.password, user.password_hash):
+            raise HTTPException(status_code=401, detail="Invalid credentials")
+        if not user.is_active:
+            raise HTTPException(status_code=400, detail="User account is inactive")
+        
+        access_token = auth.create_access_token(data={"sub": str(user.id), "role": user.role})
+        return {"access_token": access_token, "token_type": "bearer", "user": user}
+
+class ForgotPasswordPayload(BaseModel):
+    email: str
+
+@app.post("/forgot-password", tags=["auth"])
+def forgot_password(payload: ForgotPasswordPayload):
+    with Session(engine) as session:
+        user = session.exec(select(User).where(User.email == payload.email)).first()
         if not user:
-            raise HTTPException(status_code=404, detail="User not found")
-        # In a real app, hash checking goes here.
-        if user.password != creds.password:
-            raise HTTPException(status_code=401, detail="Invalid password")
-        return {"message": "Login successful", "user": user}
+            # Return 200 to prevent user enumeration
+            return {"message": "If email exists, reset link sent"}
+        
+        # Generate a dummy token (in real app, make something random)
+        reset_token_str = "reset-" + auth.get_password_hash(user.email + str(datetime.utcnow()))[:10]
+        
+        # Save token
+        rt = PasswordResetToken(
+            user_id=user.id,
+            token=reset_token_str,
+            expires_at=datetime.utcnow() + relativedelta(minutes=15)
+        )
+        session.add(rt)
+        session.commit()
+        
+        # In real app: send email here.
+        logger.info(f"Generated reset token for {user.email}: {reset_token_str}")
+        return {"message": "If email exists, reset link sent", "dev_token": reset_token_str}
 
 class PayoutItemPayload(BaseModel):
     month_index: int
@@ -120,6 +181,78 @@ class UpdateMemberPayload(BaseModel):
     preferred_lift_month: Optional[int] = None
 
 
+
+# -----------------------
+# Profile Endpoints
+# -----------------------
+class UserProfilePayload(BaseModel):
+    address: Optional[str] = None
+    city: Optional[str] = None
+    pincode: Optional[str] = None
+    pan_card_number: Optional[str] = None
+    bank_account_number: Optional[str] = None
+    ifsc_code: Optional[str] = None
+
+@app.get("/profile/me", tags=["profile"])
+def get_my_profile(authorization: str = None):
+    # In a real app, use Depends(get_current_user)
+    # For now, parsing JWT manually or assuming client sends user_id for dev simplicity?
+    # No, let's parse the token properly since we have auth.py.
+    if not authorization:
+         raise HTTPException(status_code=401, detail="Missing Token")
+    
+    try:
+        from jose import jwt
+        token = authorization.split(" ")[1]
+        payload = jwt.decode(token, auth.SECRET_KEY, algorithms=[auth.ALGORITHM])
+        user_id = int(payload.get("sub"))
+    except Exception:
+        raise HTTPException(status_code=401, detail="Invalid Token")
+        
+    with Session(engine) as session:
+        user = session.get(User, user_id)
+        if not user:
+             raise HTTPException(status_code=404, detail="User not found")
+        
+        # profile
+        profile = session.exec(select(UserProfile).where(UserProfile.user_id == user_id)).first()
+        
+        return {
+            "user": user, 
+            "profile": profile or {}
+        }
+
+@app.put("/profile/me", tags=["profile"])
+def update_my_profile(payload: UserProfilePayload, authorization: str = None):
+    if not authorization:
+         raise HTTPException(status_code=401, detail="Missing Token")
+    
+    try:
+        from jose import jwt
+        token = authorization.split(" ")[1]
+        payload_token = jwt.decode(token, auth.SECRET_KEY, algorithms=[auth.ALGORITHM])
+        user_id = int(payload_token.get("sub"))
+    except Exception:
+        raise HTTPException(status_code=401, detail="Invalid Token")
+
+    with Session(engine) as session:
+        profile = session.exec(select(UserProfile).where(UserProfile.user_id == user_id)).first()
+        if not profile:
+            profile = UserProfile(user_id=user_id)
+            session.add(profile)
+        
+        if payload.address is not None: profile.address = payload.address
+        if payload.city is not None: profile.city = payload.city
+        if payload.pincode is not None: profile.pincode = payload.pincode
+        if payload.pan_card_number is not None: profile.pan_card_number = payload.pan_card_number
+        if payload.bank_account_number is not None: profile.bank_account_number = payload.bank_account_number
+        if payload.ifsc_code is not None: profile.ifsc_code = payload.ifsc_code
+        
+        profile.updated_at = datetime.utcnow()
+        session.add(profile)
+        session.commit()
+        session.refresh(profile)
+        return {"profile": profile}
 
 # -----------------------
 # Scheme info endpoints

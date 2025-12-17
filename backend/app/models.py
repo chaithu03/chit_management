@@ -8,8 +8,28 @@ class User(SQLModel, table=True):
     phone_number: str
     email: Optional[str] = None
     role: str = Field(default="member")  # 'organizer' or 'member'
-    password: str = Field(default="password")
+    password_hash: str = Field(default="hashed_placeholder") 
+    is_active: bool = Field(default=True)
+    is_verified: bool = Field(default=False)
     created_at: datetime = Field(default_factory=datetime.utcnow)
+
+class PasswordResetToken(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="user.id")
+    token: str
+    expires_at: datetime
+    used: bool = Field(default=False)
+
+class UserProfile(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="user.id", unique=True)
+    address: Optional[str] = None
+    city: Optional[str] = None
+    pincode: Optional[str] = None
+    pan_card_number: Optional[str] = None
+    bank_account_number: Optional[str] = None
+    ifsc_code: Optional[str] = None
+    updated_at: datetime = Field(default_factory=datetime.utcnow)
 
 class PayoutTemplate(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
