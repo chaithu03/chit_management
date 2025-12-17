@@ -1,37 +1,59 @@
-# Chit Fund Management System
+# Backend API - Chit Fund System
 
-A robust backend system for managing **Fixed Value Chit Funds**. This system allows organizers to manage multiple chits, track member contributions, and automate payout schedules.
+This directory contains the Python/FastAPI backend for the Chit Management System. It handles data persistence, authentication, and business logic.
 
-## 🏦 What is this Chit Fund System?
-This application models a **Fixed Chit** scheme where:
--   **Fixed Value**: Each chit fund has a total fixed pot value (e.g., ₹1,00,000).
--   **Fixed Contribution**: Members contribute a fixed monthly amount (e.g., ₹5,000).
--   **Fixed Duration**: The chit runs for a set number of months (e.g., 20 months).
--   **Guaranteed Payout**: Every member receives exactly one payout during the cycle.
+## 🛠️ Technology Stack
 
-## 🔄 How It Works
-1.  **Creation**: Organizer creates a chit template with defined monthly payouts.
-    -   *Example*: Month 1 pays ₹80,000 ... Month 20 pays ₹1,20,000.
-2.  **Collection**: Every month, all members pay their contribution (e.g., 20 members * ₹5,000 = ₹1,00,000 collected).
-3.  **Payout**: The organizer assigns the "Lift" (Payout) to one member for that month.
-    -   Members can request a preferred month (`preferred_lift_month`).
-    -   Organizer has final authority to assign the lift via the API.
+- **Framework**: FastAPI
+- **Database Backend**: SQLModel (SQLite by default, easily swappable to PostgreSQL)
+- **Encryption**: `bcrypt` for password hashing, `jose` for JWT tokens.
+- **Environment**: Python 3.8+
 
-## 🚀 Key Features
--   **Flexible Configuration**: Define any monthly contribution amount and duration per chit.
--   **Role-Based Access**:
-    -   **Organizers**: Create chits, manage members, record payments, assign payouts.
-    -   **Members**: View their own payment history, assigned chit details, and outstanding dues.
--   **Reporting**: Real-time overview of total collected vs. distributed funds.
--   **Notifications**: Automated alerts for payments received and lifts assigned.
+## 🚀 Setup Instructions
 
-## 🛠️ Usage
-Refer to [API_EXAMPLES.md](./API_EXAMPLES.md) for detailed cURL and Python examples on how to interact with the system.
+### 1. Create Virtual Environment
+It is recommended to use a virtual environment to manage dependencies.
+```bash
+python -m venv venv
+```
 
-### Quick Start Scenario (₹1L Chit)
-1.  Create Organizer.
-2.  Create Template (20 months, ₹5k/month contribution).
-3.  Start Chit "January 2025".
-4.  Add 20 Members.
-5.  Record Payments for Month 1.
-6.  Assign Payout for Month 1 (e.g., ₹80,000).
+### 2. Activate Virtual Environment
+**Windows:**
+```bash
+.\venv\Scripts\activate
+```
+**Mac/Linux:**
+```bash
+source venv/bin/activate
+```
+
+### 3. Install Dependencies
+```bash
+pip install -r requirements.txt
+```
+
+### 4. Run the Server
+Use `uvicorn` to run the development server with hot-reloading.
+```bash
+python -m uvicorn app.main:app --reload
+```
+The API will be available at `http://127.0.0.1:8000`.
+
+## 📚 API Documentation
+
+FastAPI automatically generates interactive API documentation.
+- **Swagger UI**: Visit `http://127.0.0.1:8000/docs` to test endpoints interactively.
+- **ReDoc**: Visit `http://127.0.0.1:8000/redoc` for standard documentation.
+
+## 📂 Project Structure
+
+- `app/main.py`: **Entry Point**. Contains API usage, routes, and startup logic.
+- `app/auth.py`: **Security**. Handles password hashing, JWT generation, and login/signup routes.
+- `app/models.py`: **Database Schema**. Defines Tables (Chit, User, UserProfile, Payout, etc.).
+- `dev.db`: SQLite database file (created automatically on first run).
+
+## 🧪 Admin/Dev Tools
+
+We have included scripts to help inspect or seed data during development:
+- `seed_templates.py`: Adds default chit templates (e.g., 1 Lakh Chit) to the DB.
+- `inspect_users.py`: View all registered users and their roles in the terminal.
